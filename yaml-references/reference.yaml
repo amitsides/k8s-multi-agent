@@ -1,0 +1,571 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-alpha-mcp
+  labels:
+    app: agent-alpha-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-alpha-mcp
+  template:
+    metadata:
+      labels:
+        app: agent-alpha-mcp
+    spec:
+      containers:
+      - name: agent-alpha-mcp
+        image: ai-agent-mcp-did:latest
+        env:
+        - name: AGENT_ID
+          value: "alpha"
+        - name: MODEL
+          value: "claude-3-sonnet"
+        - name: AGENT_PROMPT
+          value: "You are Agent Alpha, a specialized AI assistant with access to Agent Beta's knowledge base through MCP RAG capabilities."
+        - name: MCP_SERVER_MODE
+          value: "true"
+        - name: MCP_SERVER_NAME
+          value: "agent-alpha"
+        - name: MCP_CAPABILITIES
+          value: "tools,resources,prompts"
+        - name: RAG_MCP_SERVER
+          value: "beta-rag-server:8080"
+        - name: VECTORDB_URL
+          value: "http://alpha-vectordb:6333"
+        - name: VECTORDB_COLLECTION
+          value: "alpha_knowledge"
+        - name: DID_ENABLE
+          value: "true"
+        - name: DID_KEY
+          value: "did:key:z6MkjRX9jK8L2mN3oP4qR5sT6uV7wX8yZ9aB1cD2eF3gH4iJ5k"
+        - name: DID_SERVICE_ENDPOINT
+          value: "https://agent-alpha.a2a.service"
+        - name: DIDCOMM_ENABLE
+          value: "true"
+        - name: DIDCOMM_ENDPOINT
+          value: "https://agent-alpha.a2a.service/messaging"
+        - name: ED25519_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: agent-alpha-keys
+              key: ed25519-private-key
+        - name: X25519_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: agent-alpha-keys
+              key: x25519-private-key
+        ports:
+        - containerPort: 8080
+          name: http
+        - containerPort: 3000
+          name: mcp-stdio
+        - containerPort: 8081
+          name: didcomm
+        - containerPort: 8082
+          name: did-resolver
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-beta-mcp
+  labels:
+    app: agent-beta-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-beta-mcp
+  template:
+    metadata:
+      labels:
+        app: agent-beta-mcp
+    spec:
+      containers:
+      - name: agent-beta-mcp
+        image: ai-agent-mcp-did:latest
+        env:
+        - name: AGENT_ID
+          value: "beta"
+        - name: MODEL
+          value: "claude-3-sonnet"
+        - name: AGENT_PROMPT
+          value: "You are Agent Beta, a specialized AI assistant with access to Agent Alpha's knowledge base through MCP RAG capabilities."
+        - name: MCP_SERVER_MODE
+          value: "true"
+        - name: MCP_SERVER_NAME
+          value: "agent-beta"
+        - name: MCP_CAPABILITIES
+          value: "tools,resources,prompts"
+        - name: RAG_MCP_SERVER
+          value: "alpha-rag-server:8080"
+        - name: VECTORDB_URL
+          value: "http://beta-vectordb:6333"
+        - name: VECTORDB_COLLECTION
+          value: "beta_knowledge"
+        - name: DID_ENABLE
+          value: "true"
+        - name: DID_KEY
+          value: "did:key:z6MkkG5f4a1a7E1o2b3c4d5e6f7g8h9iAjBkClDmEnFpGqRt"
+        - name: DID_SERVICE_ENDPOINT
+          value: "https://agent-beta.a2a.service"
+        - name: DIDCOMM_ENABLE
+          value: "true"
+        - name: DIDCOMM_ENDPOINT
+          value: "https://agent-beta.a2a.service/messaging"
+        - name: ED25519_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: agent-beta-keys
+              key: ed25519-private-key
+        - name: X25519_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: agent-beta-keys
+              key: x25519-private-key
+        ports:
+        - containerPort: 8080
+          name: http
+        - containerPort: 3000
+          name: mcp-stdio
+        - containerPort: 8081
+          name: didcomm
+        - containerPort: 8082
+          name: did-resolver
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alpha-rag-server
+  labels:
+    app: alpha-rag-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alpha-rag-server
+  template:
+    metadata:
+      labels:
+        app: alpha-rag-server
+    spec:
+      containers:
+      - name: mcp-rag-server
+        image: mcp-rag-server:latest
+        env:
+        - name: MCP_SERVER_MODE
+          value: "true"
+        - name: MCP_SERVER_NAME
+          value: "alpha-rag-server"
+        - name: MCP_CAPABILITIES
+          value: "tools,resources"
+        - name: VECTORDB_URL
+          value: "http://alpha-vectordb:6333"
+        - name: COLLECTION_NAME
+          value: "alpha_knowledge"
+        ports:
+        - containerPort: 8080
+        - containerPort: 3000
+          name: mcp-stdio
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: beta-rag-server
+  labels:
+    app: beta-rag-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: beta-rag-server
+  template:
+    metadata:
+      labels:
+        app: beta-rag-server
+    spec:
+      containers:
+      - name: mcp-rag-server
+        image: mcp-rag-server:latest
+        env:
+        - name: MCP_SERVER_MODE
+          value: "true"
+        - name: MCP_SERVER_NAME
+          value: "beta-rag-server"
+        - name: MCP_CAPABILITIES
+          value: "tools,resources"
+        - name: VECTORDB_URL
+          value: "http://beta-vectordb:6333"
+        - name: COLLECTION_NAME
+          value: "beta_knowledge"
+        ports:
+        - containerPort: 8080
+        - containerPort: 3000
+          name: mcp-stdio
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alpha-vectordb
+  labels:
+    app: alpha-vectordb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alpha-vectordb
+  template:
+    metadata:
+      labels:
+        app: alpha-vectordb
+    spec:
+      containers:
+      - name: qdrant
+        image: qdrant/qdrant:latest
+        ports:
+        - containerPort: 6333
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: beta-vectordb
+  labels:
+    app: beta-vectordb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: beta-vectordb
+  template:
+    metadata:
+      labels:
+        app: beta-vectordb
+    spec:
+      containers:
+      - name: qdrant
+        image: qdrant/qdrant:latest
+        ports:
+        - containerPort: 6333
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-alpha-mcp
+spec:
+  type: LoadBalancer
+  selector:
+    app: agent-alpha-mcp
+  ports:
+  - port: 8080
+    targetPort: 8080
+    name: http
+  - port: 3000
+    targetPort: 3000
+    name: mcp-stdio
+  - port: 8081
+    targetPort: 8081
+    name: didcomm
+  - port: 8082
+    targetPort: 8082
+    name: did-resolver
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-beta-mcp
+spec:
+  type: LoadBalancer
+  selector:
+    app: agent-beta-mcp
+  ports:
+  - port: 8080
+    targetPort: 8080
+    name: http
+  - port: 3000
+    targetPort: 3000
+    name: mcp-stdio
+  - port: 8081
+    targetPort: 8081
+    name: didcomm
+  - port: 8082
+    targetPort: 8082
+    name: did-resolver
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alpha-rag-server
+spec:
+  selector:
+    app: alpha-rag-server
+  ports:
+  - port: 8080
+    targetPort: 8080
+    name: http
+  - port: 3000
+    targetPort: 3000
+    name: mcp-stdio
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: beta-rag-server
+spec:
+  selector:
+    app: beta-rag-server
+  ports:
+  - port: 8080
+    targetPort: 8080
+    name: http
+  - port: 3000
+    targetPort: 3000
+    name: mcp-stdio
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alpha-vectordb
+spec:
+  selector:
+    app: alpha-vectordb
+  ports:
+  - port: 6333
+    targetPort: 6333
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: beta-vectordb
+spec:
+  selector:
+    app: beta-vectordb
+  ports:
+  - port: 6333
+    targetPort: 6333
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: agent-alpha-keys
+type: Opaque
+data:
+  ed25519-private-key: LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0tCk1DNENRZ0VBbEtvS1h4Wm1heFpBOG1TdVNsZXFSaDBGZE9WMm8xcmc1SHdadTNZdz0KLS0tLS1FTkQgUFJJVkFURSBLRVktLS0tLQo=
+  x25519-private-key: LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0tCk1DNENRZ0VCa0tvS1h4Wm1heFpBOG1TdVNsZXFSaDBGZE9WMm8xcmc1SHdadTNZdz0KLS0tLS1FTkQgUFJJVkFURSBLRVktLS0tLQo=
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: agent-beta-keys
+type: Opaque
+data:
+  ed25519-private-key: LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0tCk1DNENRZ0VBbEtvS1h4Wm1heFpBOG1TdVNsZXFSaDBGZE9WMm8xcmc1SHdadTNZdz0KLS0tLS1FTkQgUFJJVkFURSBLRVktLS0tLQo=
+  x25519-private-key: LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0tCk1DNENRZ0VCa0tvS1h4Wm1heFpBOG1TdVNsZXFSaDBGZE9WMm8xcmc1SHdadTNZdz0KLS0tLS1FTkQgUFJJVkFURSBLRVktLS0tLQo=
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: did-documents
+data:
+  agent-alpha-did.json: |
+    {
+      "@context": [
+        "https://www.w3.org/ns/did/v1",
+        "https://w3id.org/security/suites/jws-2020/v1"
+      ],
+      "id": "did:key:z6MkjRX9jK8L2mN3oP4qR5sT6uV7wX8yZ9aB1cD2eF3gH4iJ5k",
+      "verificationMethod": [
+        {
+          "id": "did:key:z6MkjRX9jK8L2mN3oP4qR5sT6uV7wX8yZ9aB1cD2eF3gH4iJ5k#z6MkjRX9jK8L2mN3oP4qR5sT6uV7wX8yZ9aB1cD2eF3gH4iJ5k",
+          "type": "Ed25519VerificationKey2020",
+          "controller": "did:key:z6MkjRX9jK8L2mN3oP4qR5sT6uV7wX8yZ9aB1cD2eF3gH4iJ5k",
+          "publicKeyJwk": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "A1b_k2e-fZjKmNnPpRrTtVwXyZaDbEfHiJkLmNoPqR"
+          }
+        },
+        {
+          "id": "did:key:z6MkjRX9jK8L2mN3oP4qR5sT6uV7wX8yZ9aB1cD2eF3gH4iJ5k#z6LSh9rHzF2o4p5q6r7s8t9u0vBwCxDyE3F4G5H6I7J8K9L",
+          "type": "X25519KeyAgreementKey2020",
+          "controller": "did:key:z6MkjRX9jK8L2mN3oP4qR5sT6uV7wX8yZ9aB1cD2eF3gH4iJ5k",
+          "publicKeyJwk": {
+            "kty": "OKP",
+            "crv": "X25519",
+            "x": "L2m_h-e_gIkLnOpRrTuVwYzBdEfGhJkLnOpRrTuVwY"
+          }
+        }
+      ],
+      "authentication": [
+        "did:key:z6MkjRX9jK8L2mN3oP4qR5sT6uV7wX8yZ9aB1cD2eF3gH4iJ5k#z6MkjRX9jK8L2mN3oP4qR5sT6uV7wX8yZ9aB1cD2eF3gH4iJ5k"
+      ],
+      "keyAgreement": [
+        "did:key:z6MkjRX9jK8L2mN3oP4qR5sT6uV7wX8yZ9aB1cD2eF3gH4iJ5k#z6LSh9rHzF2o4p5q6r7s8t9u0vBwCxDyE3F4G5H6I7J8K9L"
+      ],
+      "service": [
+        {
+          "id": "#didcomm-1",
+          "type": "DIDCommMessaging",
+          "serviceEndpoint": "https://agent-alpha.a2a.service/messaging",
+          "description": "Primary endpoint for secure A2A messaging."
+        },
+        {
+          "id": "#profile",
+          "type": "AgentProfile",
+          "serviceEndpoint": "https://agent-alpha.a2a.service/profile",
+          "description": "Endpoint for Agent Alpha's public profile information."
+        },
+        {
+          "id": "#mcp",
+          "type": "MCPServer",
+          "serviceEndpoint": "https://agent-alpha.a2a.service:3000",
+          "description": "MCP server endpoint for tool and resource access."
+        }
+      ]
+    }
+  agent-beta-did.json: |
+    {
+      "@context": [
+        "https://www.w3.org/ns/did/v1",
+        "https://w3id.org/security/suites/jws-2020/v1"
+      ],
+      "id": "did:key:z6MkkG5f4a1a7E1o2b3c4d5e6f7g8h9iAjBkClDmEnFpGqRt",
+      "verificationMethod": [
+        {
+          "id": "did:key:z6MkkG5f4a1a7E1o2b3c4d5e6f7g8h9iAjBkClDmEnFpGqRt#z6MkkG5f4a1a7E1o2b3c4d5e6f7g8h9iAjBkClDmEnFpGqRt",
+          "type": "Ed25519VerificationKey2020",
+          "controller": "did:key:z6MkkG5f4a1a7E1o2b3c4d5e6f7g8h9iAjBkClDmEnFpGqRt",
+          "publicKeyJwk": {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "x": "F2a_j1d-eYiJbQ3c_m-n4gL7kS4r-0hY5gU9wE3pX2o"
+          }
+        },
+        {
+          "id": "did:key:z6MkkG5f4a1a7E1o2b3c4d5e6f7g8h9iAjBkClDmEnFpGqRt#z6LSg8qGzE1n2o3p4q5r6s7t8u9vAwBxCyD1E2F3G4H5I6J7K",
+          "type": "X25519KeyAgreementKey2020",
+          "controller": "did:key:z6MkkG5f4a1a7E1o2b3c4d5e6f7g8h9iAjBkClDmEnFpGqRt",
+          "publicKeyJwk": {
+            "kty": "OKP",
+            "crv": "X25519",
+            "x": "K1l_g-d_fHjKlMnOpQrStUvWxYzAbCdEfGhIjKlMnOpQ"
+          }
+        }
+      ],
+      "authentication": [
+        "did:key:z6MkkG5f4a1a7E1o2b3c4d5e6f7g8h9iAjBkClDmEnFpGqRt#z6MkkG5f4a1a7E1o2b3c4d5e6f7g8h9iAjBkClDmEnFpGqRt"
+      ],
+      "keyAgreement": [
+        "did:key:z6MkkG5f4a1a7E1o2b3c4d5e6f7g8h9iAjBkClDmEnFpGqRt#z6LSg8qGzE1n2o3p4q5r6s7t8u9vAwBxCyD1E2F3G4H5I6J7K"
+      ],
+      "service": [
+        {
+          "id": "#didcomm-1",
+          "type": "DIDCommMessaging",
+          "serviceEndpoint": "https://agent-beta.a2a.service/messaging",
+          "description": "Primary endpoint for secure A2A messaging."
+        },
+        {
+          "id": "#profile",
+          "type": "AgentProfile",
+          "serviceEndpoint": "https://agent-beta.a2a.service/profile",
+          "description": "Endpoint for Agent Beta's public profile information."
+        },
+        {
+          "id": "#mcp",
+          "type": "MCPServer",
+          "serviceEndpoint": "https://agent-beta.a2a.service:3000",
+          "description": "MCP server endpoint for tool and resource access."
+        }
+      ]
+    }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: agent-alpha-ingress
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  tls:
+  - hosts:
+    - agent-alpha.a2a.service
+    secretName: agent-alpha-tls
+  rules:
+  - host: agent-alpha.a2a.service
+    http:
+      paths:
+      - path: /messaging
+        pathType: Prefix
+        backend:
+          service:
+            name: agent-alpha-mcp
+            port:
+              number: 8081
+      - path: /profile
+        pathType: Prefix
+        backend:
+          service:
+            name: agent-alpha-mcp
+            port:
+              number: 8082
+      - path: /.well-known/did.json
+        pathType: Exact
+        backend:
+          service:
+            name: agent-alpha-mcp
+            port:
+              number: 8082
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: agent-alpha-mcp
+            port:
+              number: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: agent-beta-ingress
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  tls:
+  - hosts:
+    - agent-beta.a2a.service
+    secretName: agent-beta-tls
+  rules:
+  - host: agent-beta.a2a.service
+    http:
+      paths:
+      - path: /messaging
+        pathType: Prefix
+        backend:
+          service:
+            name: agent-beta-mcp
+            port:
+              number: 8081
+      - path: /profile
+        pathType: Prefix
+        backend:
+          service:
+            name: agent-beta-mcp
+            port:
+              number: 8082
+      - path: /.well-known/did.json
+        pathType: Exact
+        backend:
+          service:
+            name: agent-beta-mcp
+            port:
+              number: 8082
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: agent-beta-mcp
+            port:
+              number: 8080
